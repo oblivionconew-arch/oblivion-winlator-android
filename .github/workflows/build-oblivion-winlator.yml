@@ -45,8 +45,9 @@ jobs:
           # 1. Tema escuro por padrao (nunca tela branca!)
           src = src.replace('getBoolean("dark_mode", false)', 'getBoolean("dark_mode", true)')
 
-          # 2. Suprime popup de All Files Access (usamos getFilesDir privado!)
+          # 2. Suprime popup de All Files Access e evita deadlock de permissoes no Android 11+ (usamos getFilesDir privado!)
           src = src.replace('showAllFilesAccessDialog();', '/* Oblivion: usa armazenamento interno */')
+          src = src.replace('boolean waitingForPerms = requestAppPermissions();', 'boolean waitingForPerms = false; /* Oblivion: zero-config sem deadlock de MANAGE_EXTERNAL_STORAGE */')
 
           # 3. Injeta OblivionBootstrapManager tanto no onCreate quanto no onRequestPermissionsResult!
           t1 = "checkForAndInstallAssetContents(() -> {"
