@@ -135,15 +135,15 @@ public final class OblivionBootstrapManager {
             JSONObject data = new JSONObject();
             data.put("name", CONTAINER_NAME);
             data.put("screenSize", "1024x768");
-            data.put("envVars", Container.DEFAULT_ENV_VARS);
-            data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
-            data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
+            data.put("envVars", "ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 TU_DEBUG=noconform,sysmem MANGOHUD=0 WINEDEBUG=-all");
+            data.put("graphicsDriver", "wrapper");
+            data.put("graphicsDriverConfig", "version=turnip25.1.0;blacklistedExtensions=;maxDeviceMemory=0;adrenotoolsTurnip=1;frameSync=Normal");
             data.put("dxwrapper", "wined3d");
             data.put("ddrawrapper", "wined3d");
             data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
             data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
             data.put("emulator", Container.DEFAULT_EMULATOR);
-            data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
+            data.put("wincomponents", "direct3d=0,directsound=0,directmusic=0,directshow=0,directplay=0,xaudio=0,vcrun2010=1,opengl=0");
             data.put("wineVersion", selectedWine);
             data.put("box64Version", DefaultVersion.BOX64);
             data.put("box64Preset", "COMPATIBILITY");
@@ -180,6 +180,25 @@ public final class OblivionBootstrapManager {
 
     private static void launchGame(final MainActivity activity, final Container container, final ProgressDialog dlg) {
         try {
+            File clientDir = new File(activity.getFilesDir(), "OblivionCO");
+
+            // Garante modo janela (FullScrType=0) para renderizacao limpa no Wine/DirectX 8
+            File setupIni = new File(clientDir, "ini/GameSetUp.ini");
+            if (setupIni.isFile()) {
+                String iniText = FileUtils.readString(setupIni);
+                if (iniText != null && iniText.contains("FullScrType=1")) {
+                    FileUtils.writeString(setupIni, iniText.replace("FullScrType=1", "FullScrType=0"));
+                }
+            }
+
+            // Cria launcher .bat que registra Flash.ocx silenciosamente antes de abrir o Oblivion.exe
+            File batFile = new File(clientDir, "start_oblivion.bat");
+            FileUtils.writeString(batFile,
+                    "@echo off\r\n" +
+                    "cd /d E:\\\r\n" +
+                    "regsvr32 /s E:\\Flash.ocx\r\n" +
+                    "E:\\Oblivion.exe\r\n");
+
             File desktopDir = container.getDesktopDir();
             if (!desktopDir.exists()) desktopDir.mkdirs();
 
@@ -187,7 +206,7 @@ public final class OblivionBootstrapManager {
             String content =
                     "[Desktop Entry]\n" +
                     "Name=Oblivion-CO 7032\n" +
-                    "Exec=env WINEPREFIX=\"/home/xuser/.wine\" wine E:/Oblivion.exe\n" +
+                    "Exec=env WINEPREFIX=\"/home/xuser/.wine\" wine E:/start_oblivion.bat\n" +
                     "Type=Application\n" +
                     "StartupNotify=true\n" +
                     "Path=/home/xuser/.wine/dosdevices/e:/\n";
