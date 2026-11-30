@@ -32,10 +32,23 @@ jobs:
 
       - name: Aplicar identidade Oblivion-CO 7032 e perfil Touch ICP
         run: |
-          # 1. Renomeia app e pacote
+          # 1. Renomeia app e pacote + injeta auto-launch zero-config na MainActivity
           sed -i 's/applicationId "com.winlator.cmod"/applicationId "br.com.oblivionco.winlator"/g' app/build.gradle
-          sed -i 's/versionName "Cmod-v13.1"/versionName "Oblivion-7032"/g' app/build.gradle
+          sed -i 's/versionName "Cmod-v13.1"/versionName "Oblivion-7032-ZeroConfig"/g' app/build.gradle
           sed -i 's/<string name="app_name">[^<]*<\/string>/<string name="app_name">Oblivion-CO 7032<\/string>/g' app/src/main/res/values/strings.xml
+
+          python3 - <<'PY_HOOK'
+          import pathlib
+          p = pathlib.Path("app/src/main/java/com/winlator/cmod/MainActivity.java")
+          src = p.read_text(encoding="utf-8")
+          target = "checkForAndInstallAssetContents(() -> {"
+          if "OblivionBootstrapManager.ensureAndLaunch" not in src and target in src:
+              src = src.replace(target, target + "\n                            OblivionBootstrapManager.ensureAndLaunch(MainActivity.this);")
+              p.write_text(src, encoding="utf-8")
+              print("Hooked OblivionBootstrapManager into MainActivity.java!")
+          else:
+              print("MainActivity hook skipped or already present.")
+          PY_HOOK
 
           # 2. Embute perfil touch Oblivion-CO_7032.icp nos assets do Winlator
           if [ -d "app/src/main/assets/inputcontrols/profiles" ]; then
