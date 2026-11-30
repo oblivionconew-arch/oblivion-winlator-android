@@ -60,6 +60,15 @@ jobs:
 
           p.write_text(src, encoding="utf-8")
           print("Hooked OblivionBootstrapManager into BOTH onCreate and onRequestPermissionsResult + forced Dark Mode!")
+
+          # 4. Injeta OblivionHudOverlay (Teclado + Enter + Pular + Skill) na XServerDisplayActivity
+          px = pathlib.Path("app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java")
+          xsrc = px.read_text(encoding="utf-8")
+          xt = "AppUtils.observeSoftKeyboardVisibility(drawerLayout, renderer::setScreenOffsetYRelativeToCursor);"
+          if xt in xsrc and "OblivionHudOverlay.attach" not in xsrc:
+              xsrc = xsrc.replace(xt, xt + "\n        OblivionHudOverlay.attach(this, rootView, xServer);")
+              px.write_text(xsrc, encoding="utf-8")
+              print("Hooked OblivionHudOverlay into XServerDisplayActivity.setupUI()!")
           PY_HOOK
 
           # 2. Embute perfil touch Oblivion-CO_7032.icp nos assets do Winlator
