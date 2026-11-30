@@ -8,7 +8,9 @@ import android.util.Log;
 
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
+import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
+import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.WineInfo;
 
@@ -115,20 +117,42 @@ public final class OblivionBootstrapManager {
         }
 
         try {
+            ContentsManager contentsManager = new ContentsManager(activity);
+            contentsManager.syncContents();
+
+            String selectedWine = WineInfo.MAIN_WINE_VERSION.identifier();
+            List<ContentProfile> wineProfiles = contentsManager.getProfiles(ContentProfile.ContentType.CONTENT_TYPE_WINE);
+            if (wineProfiles != null && !wineProfiles.isEmpty()) {
+                selectedWine = ContentsManager.getEntryName(wineProfiles.get(0));
+            } else {
+                List<ContentProfile> protonProfiles = contentsManager.getProfiles(ContentProfile.ContentType.CONTENT_TYPE_PROTON);
+                if (protonProfiles != null && !protonProfiles.isEmpty()) {
+                    selectedWine = ContentsManager.getEntryName(protonProfiles.get(0));
+                }
+            }
+            Log.i(TAG, "Creating container with wineVersion=" + selectedWine);
+
             JSONObject data = new JSONObject();
             data.put("name", CONTAINER_NAME);
             data.put("screenSize", "1024x768");
+            data.put("envVars", Container.DEFAULT_ENV_VARS);
             data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
+            data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
             data.put("dxwrapper", "wined3d");
             data.put("ddrawrapper", "wined3d");
+            data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
             data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
-            data.put("wineVersion", WineInfo.MAIN_WINE_VERSION.identifier());
+            data.put("emulator", Container.DEFAULT_EMULATOR);
+            data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
+            data.put("wineVersion", selectedWine);
+            data.put("box64Version", DefaultVersion.BOX64);
+            data.put("box64Preset", "COMPATIBILITY");
+            data.put("fexcoreVersion", DefaultVersion.FEXCORE);
+            data.put("wow64Mode", true);
+            data.put("fullscreenStretched", true);
             data.put("startupSelection", Container.STARTUP_SELECTION_ESSENTIAL);
             String downloadsPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
             data.put("drives", "D:" + downloadsPath + "E:" + clientDir.getAbsolutePath());
-
-            ContentsManager contentsManager = new ContentsManager(activity);
-            contentsManager.syncContents();
 
             cm.createContainerAsync(data, contentsManager, container -> {
                 if (container != null) {
