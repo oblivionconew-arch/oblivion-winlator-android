@@ -183,16 +183,14 @@ public final class OblivionBootstrapManager {
             File desktopDir = container.getDesktopDir();
             if (!desktopDir.exists()) desktopDir.mkdirs();
 
-            File shortcutFile = new File(desktopDir, "Oblivion-CO 7032.desktop");
+            File shortcutFile = new File(desktopDir, "OblivionCO7032.desktop");
             String content =
                     "[Desktop Entry]\n" +
                     "Name=Oblivion-CO 7032\n" +
-                    "Exec=env WINEPREFIX=\"/home/xuser/.wine\" wine \"E:\\\\Oblivion.exe\"\n" +
+                    "Exec=env WINEPREFIX=\"/home/xuser/.wine\" wine E:/Oblivion.exe\n" +
                     "Type=Application\n" +
                     "StartupNotify=true\n" +
-                    "Path=E:\\\\\n" +
-                    "\n[Extra Data]\n" +
-                    "controlsProfile=Oblivion-CO 7032 (Conquer)\n";
+                    "Path=/home/xuser/.wine/dosdevices/e:/\n";
             FileUtils.writeString(shortcutFile, content);
 
             if (dlg != null) {
