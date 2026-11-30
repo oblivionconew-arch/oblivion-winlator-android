@@ -41,13 +41,24 @@ jobs:
           import pathlib
           p = pathlib.Path("app/src/main/java/com/winlator/cmod/MainActivity.java")
           src = p.read_text(encoding="utf-8")
-          target = "checkForAndInstallAssetContents(() -> {"
-          if "OblivionBootstrapManager.ensureAndLaunch" not in src and target in src:
-              src = src.replace(target, target + "\n                            OblivionBootstrapManager.ensureAndLaunch(MainActivity.this);")
-              p.write_text(src, encoding="utf-8")
-              print("Hooked OblivionBootstrapManager into MainActivity.java!")
-          else:
-              print("MainActivity hook skipped or already present.")
+
+          # 1. Tema escuro por padrao (nunca tela branca!)
+          src = src.replace('getBoolean("dark_mode", false)', 'getBoolean("dark_mode", true)')
+
+          # 2. Suprime popup de All Files Access (usamos getFilesDir privado!)
+          src = src.replace('showAllFilesAccessDialog();', '/* Oblivion: usa armazenamento interno */')
+
+          # 3. Injeta OblivionBootstrapManager tanto no onCreate quanto no onRequestPermissionsResult!
+          t1 = "checkForAndInstallAssetContents(() -> {"
+          if t1 in src:
+              src = src.replace(t1, t1 + "\n                            OblivionBootstrapManager.ensureAndLaunch(MainActivity.this);")
+
+          t2 = "ImageFsInstaller.installIfNeeded(this, () -> {"
+          if t2 in src:
+              src = src.replace(t2, t2 + "\n                    checkForAndInstallAssetContents(() -> OblivionBootstrapManager.ensureAndLaunch(MainActivity.this));")
+
+          p.write_text(src, encoding="utf-8")
+          print("Hooked OblivionBootstrapManager into BOTH onCreate and onRequestPermissionsResult + forced Dark Mode!")
           PY_HOOK
 
           # 2. Embute perfil touch Oblivion-CO_7032.icp nos assets do Winlator
