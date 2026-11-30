@@ -92,6 +92,14 @@ jobs:
           git clone --depth=1 https://github.com/KhronosGroup/OpenXR-SDK.git app/src/main/cpp/OpenXR-SDK
           git clone --depth=1 --branch release-2.30.x https://github.com/libsdl-org/SDL.git app/src/main/cpp/sdl2
 
+      - name: Embutir imagefs.txz e Proton runtimes (Winlator Cmod v13.1.1)
+        run: |
+          curl -L -f -o /tmp/winlator_cmod.apk "https://github.com/coffincolors/winlator/releases/download/cmod_v13.1/Winlator-Cmod-v13.1.1.apk"
+          unzip -l /tmp/winlator_cmod.apk | grep -E "assets/.*(\.txz|\.wcp)" || true
+          unzip -n /tmp/winlator_cmod.apk "assets/imagefs.txz" "assets/*.txz" "assets/contents/*" -d app/src/main/ || true
+          rm -f /tmp/winlator_cmod.apk
+          ls -lh app/src/main/assets/*.txz app/src/main/assets/contents/ 2>/dev/null || true
+
       - name: Compilar APK com Gradle
         run: |
           chmod +x gradlew
