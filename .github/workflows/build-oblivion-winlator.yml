@@ -1,0 +1,95 @@
+name: Build Oblivion-CO-Winlator-7032.apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag para publicar no GitHub Releases'
+        required: false
+        default: 'v1.0.0-winlator'
+
+permissions:
+  contents: write
+
+jobs:
+  build-winlator:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio Oblivion-CO Winlator
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configurar Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar NDK 27.0.12077973 e CMake
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Aplicar identidade Oblivion-CO 7032 e perfil Touch ICP
+        run: |
+          # 1. Renomeia app e pacote
+          sed -i 's/applicationId "com.winlator.cmod"/applicationId "br.com.oblivionco.winlator"/g' app/build.gradle
+          sed -i 's/versionName "Cmod-v13.1"/versionName "Oblivion-7032"/g' app/build.gradle
+          sed -i 's/<string name="app_name">[^<]*<\/string>/<string name="app_name">Oblivion-CO 7032<\/string>/g' app/src/main/res/values/strings.xml
+
+          # 2. Embute perfil touch Oblivion-CO_7032.icp nos assets do Winlator
+          if [ -d "app/src/main/assets/inputcontrols/profiles" ]; then
+            cp -f "input_controls/Oblivion-CO_7032.icp" "app/src/main/assets/inputcontrols/profiles/Oblivion-CO_7032.icp"
+          fi
+
+          # 3. Substitui icone do app (se imagem presente)
+          if [ -f "oblivion_icon.png" ]; then
+            python3 - <<'PY'
+          import os, glob
+          from PIL import Image
+          ico = Image.open("oblivion_icon.png").convert("RGBA")
+          for path in glob.glob("app/src/main/res/mipmap-*/ic_launcher*.png"):
+              try:
+                  orig = Image.open(path)
+                  sz = orig.size
+                  orig.close()
+                  ico.resize(sz, Image.Resampling.LANCZOS).save(path, "PNG")
+                  print("Updated icon:", path, sz)
+              except Exception as e:
+                  print("Skip icon:", path, e)
+          PY
+          fi
+
+      - name: Compilar APK com Gradle
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Preparar Oblivion-CO-Winlator-7032.apk
+        run: |
+          APK_PATH="$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+          echo "APK gerado: ${APK_PATH}"
+          cp -f "${APK_PATH}" Oblivion-CO-Winlator-7032.apk
+          ls -lh Oblivion-CO-Winlator-7032.apk
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Oblivion-CO-Winlator-7032
+          path: Oblivion-CO-Winlator-7032.apk
+
+      - name: Publicar no GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || 'v1.0.0-winlator' }}
+          name: "Oblivion-CO 7032 — Winlator Nativo Android (${{ inputs.release_tag || 'v1.0.0-winlator' }})"
+          body: |
+            ## Oblivion-CO 7032 — Winlator Nativo para Android (arm64-v8a)
+            - Baseado no Winlator Cmod open-source com identidade **Oblivion-CO 7032**
+            - Perfil touch **Oblivion-CO_7032.icp** já embutido
+            - Pacote do cliente v7032 para Android: https://stream.oblivionco.com.br/downloads/oblivion_client_7032_android.zip
+          files: Oblivion-CO-Winlator-7032.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
