@@ -61,6 +61,12 @@ jobs:
           PY
           fi
 
+      - name: Clonar dependencias nativas CMake (OpenXR-SDK e SDL2)
+        run: |
+          rm -rf app/src/main/cpp/OpenXR-SDK app/src/main/cpp/sdl2
+          git clone --depth=1 https://github.com/KhronosGroup/OpenXR-SDK.git app/src/main/cpp/OpenXR-SDK
+          git clone --depth=1 --branch release-2.30.x https://github.com/libsdl-org/SDL.git app/src/main/cpp/sdl2
+
       - name: Compilar APK com Gradle
         run: |
           chmod +x gradlew
