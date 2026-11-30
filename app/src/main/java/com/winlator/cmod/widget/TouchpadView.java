@@ -25,9 +25,12 @@ import com.winlator.cmod.renderer.ViewTransformation;
 import com.winlator.cmod.winhandler.MouseEventFlags;
 import com.winlator.cmod.winhandler.WinHandler;
 import com.winlator.cmod.xserver.Pointer;
+import com.winlator.cmod.xserver.XKeycode;
 import com.winlator.cmod.xserver.XServer;
 
 public class TouchpadView extends View {
+    public static volatile boolean sOblivionJumpMode = false;
+    public static volatile boolean sOblivionRightClickMode = false;
     private static final byte MAX_FINGERS = 4;
     private static final short MAX_TWO_FINGERS_SCROLL_DISTANCE = 350;
     public static final byte MAX_TAP_TRAVEL_DISTANCE = 10;
@@ -167,7 +170,7 @@ public class TouchpadView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        boolean isTouchscreenMode = preferences.getBoolean("touchscreen_toggle", false);
+        boolean isTouchscreenMode = preferences.getBoolean("touchscreen_toggle", true);
 
         resetTouchscreenTimeout();
 
@@ -397,10 +400,23 @@ public class TouchpadView extends View {
 
         // Handle long press for right click (or use a dedicated method to detect long press)
         if (event.getPointerCount() == 1) {
-            if (xServer.isRelativeMouseMovement())
-                xServer.getWinHandler().mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0);
-            else
-                xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+            if (sOblivionJumpMode) {
+                xServer.injectKeyPress(XKeycode.KEY_CTRL_L);
+                if (xServer.isRelativeMouseMovement())
+                    xServer.getWinHandler().mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0);
+                else
+                    xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+            } else if (sOblivionRightClickMode) {
+                if (xServer.isRelativeMouseMovement())
+                    xServer.getWinHandler().mouseEvent(MouseEventFlags.RIGHTDOWN, 0, 0, 0);
+                else
+                    xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
+            } else {
+                if (xServer.isRelativeMouseMovement())
+                    xServer.getWinHandler().mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0);
+                else
+                    xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+            }
         }
     }
 
@@ -413,10 +429,16 @@ public class TouchpadView extends View {
     }
 
     private void handleTouchUp(MotionEvent event) {
-        if (xServer.isRelativeMouseMovement())
+        if (xServer.isRelativeMouseMovement()) {
             xServer.getWinHandler().mouseEvent(MouseEventFlags.LEFTUP, 0, 0, 0);
-        else
+            xServer.getWinHandler().mouseEvent(MouseEventFlags.RIGHTUP, 0, 0, 0);
+        } else {
             xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
+        }
+        if (sOblivionJumpMode) {
+            xServer.injectKeyRelease(XKeycode.KEY_CTRL_L);
+        }
     }
 
     private void handleTwoFingerScroll(MotionEvent event) {
