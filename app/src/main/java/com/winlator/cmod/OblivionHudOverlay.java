@@ -77,9 +77,11 @@ public final class OblivionHudOverlay {
             InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) {
                 imm.hideSoftInputFromWindow(editText.getWindowToken(), 0);
+                imm.hideSoftInputFromWindow(rootView.getWindowToken(), 0);
             }
             editText.clearFocus();
             inputBar.setVisibility(View.GONE);
+            rootView.requestFocus();
         };
 
         final Runnable sendCurrentText = () -> {
@@ -159,7 +161,7 @@ public final class OblivionHudOverlay {
                 uiHandler.postDelayed(() -> {
                     InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                     if (imm != null) {
-                        imm.showSoftInput(editText, InputMethodManager.SHOW_FORCED);
+                        imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
                     }
                 }, 80);
             }
@@ -198,7 +200,7 @@ public final class OblivionHudOverlay {
     }
 
     private static void injectTextToXServer(final XServer xServer, final Handler handler, final String text) {
-        long delay = 60L;
+        long delay = 350L;
         for (int i = 0; i < text.length(); i++) {
             final char ch = text.charAt(i);
             final XKeycode kc = mapCharToKeycode(ch);
